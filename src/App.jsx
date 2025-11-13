@@ -1,15 +1,15 @@
 import React, { useState, useRef } from "react";
 import { Download, Upload, ImageIcon } from "lucide-react";
+import templateSrc from "/assets/temp.jpg"; // ✅ adjust path to where your template image is
 
 export default function ProductImageGenerator() {
   const [productImage, setProductImage] = useState(null);
-  const [templateImage, setTemplateImage] = useState(null);
   const [plantCode, setPlantCode] = useState("");
   const [isGenerating, setIsGenerating] = useState(false);
   const canvasRef = useRef(null);
 
   const handleProductImageUpload = (e) => {
-    const file = e.target.files[0];
+    const file = e.target.files?.[0];
     if (file) {
       const reader = new FileReader();
       reader.onload = (event) => {
@@ -19,20 +19,9 @@ export default function ProductImageGenerator() {
     }
   };
 
-  const handleTemplateImageUpload = (e) => {
-    const file = e.target.files[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onload = (event) => {
-        setTemplateImage(event.target.result);
-      };
-      reader.readAsDataURL(file);
-    }
-  };
-
   const generateImage = async () => {
-    if (!productImage || !templateImage || !plantCode) {
-      alert("Please upload both images and enter a plant code");
+    if (!productImage || !plantCode) {
+      alert("Please upload a product image and enter a plant code");
       return;
     }
 
@@ -43,40 +32,36 @@ export default function ProductImageGenerator() {
     canvas.width = 1024;
     canvas.height = 1024;
 
-    // Load template image
+    // ✅ Load template image from project
     const template = new Image();
-    template.src = templateImage;
-
-    await new Promise((resolve) => {
-      template.onload = resolve;
-    });
+    template.src = templateSrc;
+    await new Promise((resolve) => (template.onload = resolve));
 
     // Draw template
     ctx.drawImage(template, 0, 0, 1024, 1024);
 
-    // Load and draw product image (scaled to 600x600)
+    // ✅ Load and draw product image (4:5 aspect ratio)
     const product = new Image();
     product.src = productImage;
+    await new Promise((resolve) => (product.onload = resolve));
 
-    await new Promise((resolve) => {
-      product.onload = resolve;
-    });
+    // ✅ Draw product image in bottom-right corner
+    const productWidth = 600; // 3
+    const productHeight = 800; // 4
+    const margin = 20; // space from edges
 
-    // Position product image in the bottom-right corner
-    const productSize = 600;
-    const margin = 20; // adjust margin to move it inward
-    const productX = canvas.width - productSize - margin;
-    const productY = canvas.height - productSize - margin;
+    const productX = canvas.width - productWidth - margin;
+    const productY = canvas.height - productHeight - margin;
 
-    ctx.drawImage(product, productX, productY, productSize, productSize);
+    ctx.drawImage(product, productX, productY, productWidth, productHeight);
 
-    // Add plant code text
+    // ✅ Add plant code text
     ctx.font = "bold 48px Arial";
     ctx.fillStyle = "#4a5f4e";
     ctx.textAlign = "right";
     ctx.fillText(`#${plantCode}`, 990, 130);
 
-    // Convert canvas to blob and download
+    // ✅ Convert to blob and download
     canvas.toBlob(
       (blob) => {
         const url = URL.createObjectURL(blob);
@@ -109,43 +94,10 @@ export default function ProductImageGenerator() {
           </div>
 
           <div className="space-y-6">
-            {/* Template Image Upload */}
+            {/* ✅ Product Image Upload only */}
             <div>
               <label className="block text-sm font-semibold text-gray-700 mb-2">
-                Template Image (1024x1024px)
-              </label>
-              <div className="relative">
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={handleTemplateImageUpload}
-                  className="hidden"
-                  id="template-upload"
-                />
-                <label
-                  htmlFor="template-upload"
-                  className="flex items-center justify-center w-full h-32 border-2 border-dashed border-gray-300 rounded-lg cursor-pointer hover:border-green-500 transition-colors bg-gray-50"
-                >
-                  {templateImage ? (
-                    <img
-                      src={templateImage}
-                      alt="Template"
-                      className="h-full object-contain"
-                    />
-                  ) : (
-                    <div className="text-center">
-                      <Upload className="w-8 h-8 mx-auto text-gray-400 mb-2" />
-                      <p className="text-sm text-gray-600">Upload Template</p>
-                    </div>
-                  )}
-                </label>
-              </div>
-            </div>
-
-            {/* Product Image Upload */}
-            <div>
-              <label className="block text-sm font-semibold text-gray-700 mb-2">
-                Product Image (Square)
+                Product Image (4:5 aspect ratio preferred)
               </label>
               <div className="relative">
                 <input
@@ -194,9 +146,7 @@ export default function ProductImageGenerator() {
             {/* Generate Button */}
             <button
               onClick={generateImage}
-              disabled={
-                isGenerating || !productImage || !templateImage || !plantCode
-              }
+              disabled={isGenerating || !productImage || !plantCode}
               className="w-full bg-green-700 hover:bg-green-800 disabled:bg-gray-400 text-white font-semibold py-4 px-6 rounded-lg flex items-center justify-center gap-2 transition-colors"
             >
               {isGenerating ? (
@@ -216,21 +166,16 @@ export default function ProductImageGenerator() {
           {/* Hidden Canvas */}
           <canvas ref={canvasRef} className="hidden" />
 
-          {/* Instructions */}
+          {/* Info */}
           <div className="mt-6 p-4 bg-blue-50 rounded-lg">
             <h3 className="text-sm font-semibold text-blue-900 mb-2">
               Instructions:
             </h3>
             <ul className="text-sm text-blue-800 space-y-1">
-              <li>• Upload your template image (1024x1024px)</li>
-              <li>• Upload a square product image</li>
-              <li>• Enter the plant code number</li>
+              <li>• Upload a product image (4:5 aspect ratio recommended)</li>
+              <li>• Enter the plant code</li>
               <li>• Click generate to download your image</li>
             </ul>
-            <p className="text-xs text-blue-700 mt-2">
-              Note: Adjust the X/Y coordinates in the code to match your
-              template layout
-            </p>
           </div>
         </div>
       </div>
